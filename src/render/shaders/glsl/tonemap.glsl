@@ -61,8 +61,13 @@ vec3 clipToLuminance(vec3 color, mat3 dstXYZ, float maxLuminance) {
 }
 
 vec4 tonemap(vec4 color, mat3 dstXYZ, float maxLuminance, float dstMaxLuminance, float dstRefLuminance, int tonemapMode) {
+    if (color.a <= 0.0)
+        return vec4(0.0);
+
+    // Tone curves operate on unassociated light; apply opacity afterwards.
+    color.rgb /= color.a;
     if (maxLuminance < dstMaxLuminance * 1.01 || tonemapMode == 2)
-        return vec4(clipToLuminance(color.rgb, dstXYZ, dstMaxLuminance), color[3]);
+        return vec4(clipToLuminance(color.rgb, dstXYZ, dstMaxLuminance) * color.a, color.a);
 
     mat3  toLMS   = BT2020toLMS * dstXYZ;
     mat3  fromLMS = inverse(dstXYZ) * LMStoBT2020;
@@ -96,5 +101,5 @@ vec4 tonemap(vec4 color, mat3 dstXYZ, float maxLuminance, float dstMaxLuminance,
 
     color = vec4(fromLMS * toLinear(vec4(ICtCpPQInv * ICtCp, 1.0), CM_TRANSFER_FUNCTION_ST2084_PQ).rgb * HDR_MAX_LUMINANCE, color[3]);
 
-    return vec4(clipToLuminance(color.rgb, dstXYZ, dstMaxLuminance), color[3]);
+    return vec4(clipToLuminance(color.rgb, dstXYZ, dstMaxLuminance) * color.a, color.a);
 }
